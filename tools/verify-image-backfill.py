@@ -7,7 +7,7 @@
 4. search-index.json: every species with an image has i set, and file exists
 5. image-credits.html link + footer note present on all pages
 """
-import json, os, re, glob, sys
+import hashlib, json, os, re, glob, sys
 
 REPO = os.environ.get("WILDNCC_REPO", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STUBS = {"birds-avians", "map", "map2", "contact-wild-ncc"}
@@ -64,6 +64,22 @@ for e in sidx:
         if has and slug not in DECLARED_NOPHOTO:
             si_missing.append(f"{slug}: empty i")
 
+# vendored Leaflet build: assert manifest-pinned sha256s (assets/leaflet/manifest.json)
+vendored_bad = []
+try:
+    vmanifest = json.load(open(f"{REPO}/assets/leaflet/manifest.json", encoding="utf-8"))
+except (OSError, ValueError) as err:
+    vendored_bad.append(f"assets/leaflet/manifest.json: missing/unreadable ({err.__class__.__name__})")
+    vmanifest = {"files": []}
+for e in vmanifest.get("files", []):
+    p, want = e.get("path"), e.get("sha256")
+    fp = os.path.join(REPO, p or "")
+    if not p or not want or not os.path.isfile(fp):
+        vendored_bad.append(f"{p or '?'}: file missing or incomplete manifest entry")
+        continue
+    if hashlib.sha256(open(fp, "rb").read()).hexdigest() != want:
+        vendored_bad.append(f"{p}: sha256 mismatch")
+
 foot_ok = sum(1 for p in glob.glob(f"{REPO}/**/*.html", recursive=True)
               if 'href="image-credits.html"' in open(p, encoding="utf-8").read())
 print(f"species/category pages checked: {pages}")
@@ -71,9 +87,10 @@ print(f"broken local img refs: {len(broken)} {broken[:5]}")
 print(f"species pages with zero imgs: {len(zero_pages)} {zero_pages[:10]}")
 print(f"bad cards (placeholder/no-photo): {len(bad_cards)} {bad_cards[:10]}")
 print(f"search-index gaps: {len(si_missing)} {si_missing[:10]}")
+print(f"vendored digest checks (assets/leaflet): {len(vendored_bad)} {vendored_bad[:5]}")
 print(f"pages with credits link in footer: {foot_ok}")
 
-ok = not (broken or zero_pages or bad_cards or si_missing) and foot_ok > 100
+ok = not (broken or zero_pages or bad_cards or si_missing or vendored_bad) and foot_ok > 100
 print("RESULT:", "PASS" if ok else "FAIL")
 sys.exit(0 if ok else 1)
 

@@ -67,5 +67,5 @@ This run filled every gap:
 
 ## Rebuilding the backfill
 
-- Tools live in `tools/`: `fetch-missing-images.py` (re-fetch/extend the openly-licensed set; writes `image-manifest.json`), `verify-image-backfill.py` (post-change gate), `backfill-contact-sheet.py` (visual QA sheet of fetched picks).
+- Tools live in `tools/`: `fetch-missing-images.py` (re-fetch/extend the openly-licensed set; writes `image-manifest.json`), `verify-image-backfill.py` (post-change gate; also verifies the vendored Leaflet files against `assets/leaflet/manifest.json`), `backfill-contact-sheet.py` (visual QA sheet of fetched picks).
 - Runbook: `~/runbooks/2026-11-16-wildncc-image-backfill.md` (method, license rules, verification transcript).
